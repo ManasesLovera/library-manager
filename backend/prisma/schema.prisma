@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// SQLite has no native enum type in Prisma; these are enforced as strings
+// with allowed values: Role = READER | LIBRARIAN,
+// CopyStatus = AVAILABLE | LOANED | RESERVED | LOST | MAINTENANCE,
+// ReservationStatus = PENDING | FULFILLED | CANCELLED | EXPIRED.
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         String
+  loans        Loan[]
+  reservations Reservation[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Book {
+  id            String        @id @default(cuid())
+  title         String
+  author        String
+  isbn          String        @unique
+  description   String?
+  publishedYear Int?
+  copies        Copy[]
+  reservations  Reservation[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Copy {
+  id        String     @id @default(cuid())
+  bookId    String
+  book      Book       @relation(fields: [bookId], references: [id])
+  status    String     @default("AVAILABLE")
+  loans     Loan[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Loan {
+  id         String    @id @default(cuid())
+  copyId     String
+  copy       Copy      @relation(fields: [copyId], references: [id])
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  loanedAt   DateTime  @default(now())
+  dueAt      DateTime
+  returnedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model Reservation {
+  id         String            @id @default(cuid())
+  bookId     String
+  book       Book              @relation(fields: [bookId], references: [id])
+  userId     String
+  user       User              @relation(fields: [userId], references: [id])
+  status     String            @default("PENDING")
+  reservedAt DateTime          @default(now())
+  expiresAt  DateTime
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+}
